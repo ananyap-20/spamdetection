@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SpamGuard</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #080C14;
+    --surface: #0F1420;
+    --border: #181F30;
+    --border2: #1D2438;
+    --text: #DCE0F0;
+    --muted: #4A5270;
+    --accent: #3B5BF6;
+    --accent2: #7C3AED;
+    --spam: #F87171;
+    --spam-bg: rgba(239,68,68,0.08);
+    --spam-border: rgba(239,68,68,0.25);
+    --safe: #34D399;
+    --safe-bg: rgba(16,185,129,0.08);
+    --safe-border: rgba(16,185,129,0.25);
+    --warn: #FCD34D;
+    --warn-bg: rgba(245,158,11,0.08);
+    --warn-border: rgba(245,158,11,0.25);
+  }
+
+  body {
+    width: 360px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  /* ── Header ── */
+  .header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px 12px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(135deg, rgba(59,91,246,0.06), rgba(124,58,237,0.04));
+  }
+  .header-icon {
+    width: 34px; height: 34px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    box-shadow: 0 0 20px rgba(59,91,246,0.4);
+    flex-shrink: 0;
+  }
+  .header-text { flex: 1; }
+  .header-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    background: linear-gradient(120deg, #fff, #9BA8D8);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .header-sub { font-size: 10.5px; color: var(--muted); font-weight: 300; letter-spacing: 0.03em; }
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #22c55e;
+    box-shadow: 0 0 6px rgba(34,197,94,0.7);
+    flex-shrink: 0;
+  }
+  .status-dot.offline { background: #ef4444; box-shadow: 0 0 6px rgba(239,68,68,0.7); }
+
+  /* ── Last Result ── */
+  .section { padding: 12px 16px; }
+  .section-label {
+    font-family: 'Syne', sans-serif;
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+
+  .result-card {
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    animation: rise 0.4s cubic-bezier(.22,.68,0,1.2) both;
+  }
+  .result-card.spam { background: var(--spam-bg); border: 1px solid var(--spam-border); }
+  .result-card.safe { background: var(--safe-bg); border: 1px solid var(--safe-border); }
+  .result-card.none {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    color: var(--muted);
+    font-size: 12px;
+    justify-content: center;
+    text-align: center;
+    padding: 16px;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .result-icon { font-size: 22px; flex-shrink: 0; }
+  .result-label {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .result-card.spam .result-label { color: var(--spam); }
+  .result-card.safe .result-label { color: var(--safe); }
+  .result-meta { font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(8px) scale(0.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  /* ── Divider ── */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 0; }
+
+  /* ── Manual Check ── */
+  .manual-section { padding: 12px 16px 14px; }
+  textarea {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    padding: 9px 11px;
+    resize: none;
+    height: 80px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    line-height: 1.6;
+  }
+  textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(59,91,246,0.12);
+  }
+  textarea::placeholder { color: #2A3050; }
+
+  button {
+    width: 100%;
+    margin-top: 8px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    border: none;
+    border-radius: 10px;
+    padding: 9px;
+    cursor: pointer;
+    box-shadow: 0 3px 16px rgba(59,91,246,0.35);
+    transition: opacity 0.15s, transform 0.15s;
+  }
+  button:hover { opacity: 0.85; transform: translateY(-1px); }
+  button:active { transform: translateY(0); }
+  button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .manual-result {
+    margin-top: 8px;
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    animation: rise 0.3s ease both;
+  }
+  .manual-result.spam { background: var(--spam-bg); border: 1px solid var(--spam-border); color: var(--spam); }
+  .manual-result.safe { background: var(--safe-bg); border: 1px solid var(--safe-border); color: var(--safe); }
+  .manual-result.error { background: var(--warn-bg); border: 1px solid var(--warn-border); color: var(--warn); }
+
+  /* ── Footer ── */
+  .footer {
+    padding: 8px 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .footer-brand {
+    font-family: 'Syne', sans-serif;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--border2);
+    text-transform: uppercase;
+  }
+  .chip {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 999px;
+    padding: 2px 8px;
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-icon">🛡️</div>
+  <div class="header-text">
+    <div class="header-title">SpamGuard</div>
+    <div class="header-sub">AI Spam Detector · Gmail</div>
+  </div>
+  <div class="status-dot" id="statusDot" title="API status"></div>
+</div>
+
+<!-- Last auto-detected result -->
+<div class="section">
+  <div class="section-label">✦ Last Email Scanned</div>
+  <div class="result-card none" id="lastResult">
+    <span style="font-size:20px">📭</span>
+    <span>Open an email in Gmail<br>to auto-detect spam</span>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- Manual check -->
+<div class="manual-section">
+  <div class="section-label">✦ Manual Check</div>
+  <textarea id="manualText" placeholder="Paste any text to check if it's spam…"></textarea>
+  <button id="checkBtn" onclick="manualCheck()">🔍 Analyse Text</button>
+  <div id="manualResult" style="display:none"></div>
+</div>
+
+<hr class="divider">
+
+<!-- Footer -->
+<div class="footer">
+  <span class="footer-brand">SpamGuard · Naive Bayes + TF-IDF</span>
+  <span class="chip" id="apiStatus">localhost:5000</span>
+</div>
+
+<script>
+const API_URL = 'https://quixotically-unbloody-alfred.ngrok-free.dev';
+
+// ── Check API health ──────────────────────────────────────────────────────────
+async function checkHealth() {
+  try {
+    const res = await fetch(`${API_URL}/health`);
+    const online = res.ok;
+    document.getElementById('statusDot').className = online ? 'status-dot' : 'status-dot offline';
+    document.getElementById('apiStatus').textContent = online ? '🟢 API Online' : '🔴 API Offline';
+  } catch {
+    document.getElementById('statusDot').className = 'status-dot offline';
+    document.getElementById('apiStatus').textContent = '🔴 API Offline';
+  }
+}
+
+// ── Load last result from storage ────────────────────────────────────────────
+function loadLastResult() {
+  chrome.storage.local.get('lastResult', (data) => {
+    if (!data.lastResult) return;
+    const r = data.lastResult;
+    const el = document.getElementById('lastResult');
+    if (r.spam) {
+      el.className = 'result-card spam';
+      el.innerHTML = `
+        <div class="result-icon">🚨</div>
+        <div>
+          <div class="result-label">Spam Detected</div>
+          <div class="result-meta">${r.word_count} words · ${r.char_count} chars analysed</div>
+        </div>`;
+    } else {
+      el.className = 'result-card safe';
+      el.innerHTML = `
+        <div class="result-icon">✅</div>
+        <div>
+          <div class="result-label">Looks Legitimate</div>
+          <div class="result-meta">${r.word_count} words · ${r.char_count} chars analysed</div>
+        </div>`;
+    }
+  });
+}
+
+// ── Manual text check ────────────────────────────────────────────────────────
+async function manualCheck() {
+  const text = document.getElementById('manualText').value.trim();
+  const resultEl = document.getElementById('manualResult');
+  const btn = document.getElementById('checkBtn');
+
+  if (!text) return;
+
+  btn.disabled = true;
+  btn.textContent = '⏳ Analysing…';
+  resultEl.style.display = 'none';
+
+  try {
+    const res = await fetch(`${API_URL}/classify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text })
+    });
+    const data = await res.json();
+
+    resultEl.style.display = 'flex';
+    if (data.spam) {
+      resultEl.className = 'manual-result spam';
+      resultEl.innerHTML = `<span>🚨</span><span><b>Spam Detected</b> · ${data.word_count} words</span>`;
+    } else {
+      resultEl.className = 'manual-result safe';
+      resultEl.innerHTML = `<span>✅</span><span><b>Looks Legitimate</b> · ${data.word_count} words</span>`;
+    }
+  } catch (err) {
+    resultEl.style.display = 'flex';
+    resultEl.className = 'manual-result error';
+    resultEl.innerHTML = `<span>⚠️</span><span>Cannot connect to API server</span>`;
+  }
+
+  btn.disabled = false;
+  btn.textContent = '🔍 Analyse Text';
+}
+
+// ── Enter key in textarea ─────────────────────────────────────────────────────
+document.getElementById('manualText').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.ctrlKey) manualCheck();
+});
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+checkHealth();
+loadLastResult();
+</script>
+</body>
+</html>
