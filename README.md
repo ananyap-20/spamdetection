@@ -1,80 +1,53 @@
-# SpamGuard Chrome Extension
+# SpamGuard — Gmail Spam Detection Extension
 
-AI-powered spam detection for Gmail, connected to your local ML model.
+SpamGuard is a browser-extension prototype paired with a local Flask API and a trained text-classification model. The repository brings together the extension interface, Gmail-page integration, and the Python inference service.
 
----
+## Architecture
 
-## 📁 Files Included
+1. The browser extension provides the user interface and page integration.
+2. The extension sends message text to the configured API.
+3. The Flask service preprocesses the text with NLTK.
+4. A TF-IDF vectorizer transforms the text for the trained classifier.
+5. The API returns a spam / not-spam label and basic text statistics.
+
+## Main components
 
 | File | Purpose |
-|------|---------|
-| `api.py` | Flask API wrapper for your model |
-| `api_requirements.txt` | Python deps for the API |
-| `manifest.json` | Chrome extension config |
-| `content.js` | Gmail scraper + banner injector |
-| `background.js` | Service worker |
-| `popup.html` | Extension popup UI |
-| `icons/` | Extension icons |
+|---|---|
+| `manifest.json` | Browser extension manifest |
+| `content.js` | Gmail page integration |
+| `background.js` | Extension background service worker |
+| `popup.html` | Extension popup interface |
+| `api.py` | Flask inference API |
+| `model.pkl`, `vectorizer.pkl` | Trained model artifacts |
+| `requirements.txt`, `api_requirements.txt` | Python dependencies |
 
----
+## Local setup
 
-## 🚀 Setup in 3 Steps
-
-### Step 1 — Start the Flask API
-
-Place `api.py` in the same folder as your `model.pkl` and `vectorizer.pkl`, then run:
+### 1. Start the API
 
 ```bash
+python -m venv .venv
+# Activate the environment, then:
 pip install -r api_requirements.txt
 python api.py
 ```
 
-The API will start on **http://localhost:5000**
+The API code uses port 5000 by default. Keep the service local while testing.
 
-Test it:
-```bash
-curl -X POST http://localhost:5000/classify \
-  -H "Content-Type: application/json" \
-  -d '{"text": "Congratulations! You won a free prize, click here now!"}'
-```
+### 2. Load the extension
 
----
+1. Open `chrome://extensions` in Chrome.
+2. Enable Developer mode.
+3. Select **Load unpacked**.
+4. Choose this repository's extension directory.
+5. Open Gmail and test only with non-sensitive sample messages.
 
-### Step 2 — Load the Extension in Chrome
+## API endpoints
 
-1. Open Chrome → go to `chrome://extensions`
-2. Enable **Developer Mode** (top-right toggle)
-3. Click **"Load unpacked"**
-4. Select this folder (`spamguard-extension/`)
-5. The SpamGuard 🛡️ icon will appear in your toolbar
+- `GET /health` — service health check
+- `POST /classify` — classify JSON containing a `text` field
 
----
+## Security and limitations
 
-### Step 3 — Use It
-
-1. Go to **https://mail.google.com**
-2. Open any email
-3. A banner will appear automatically:
-   - 🚨 **Spam Detected** — red banner
-   - ✅ **Looks Legitimate** — green banner
-4. Click the 🛡️ icon in toolbar to:
-   - See the last scan result
-   - Manually check any text
-   - Check API connection status
-
----
-
-## 🔧 Customization
-
-**Change API URL**: Edit the `API_URL` constant in both `content.js` and `popup.html`.
-
-**Deploy to a server**: Replace `http://localhost:5000` with your hosted API URL and update `host_permissions` in `manifest.json`.
-
----
-
-## 📦 Publish to Chrome Web Store
-
-1. Zip the entire extension folder
-2. Go to [Chrome Web Store Developer Console](https://chrome.google.com/webstore/devconsole)
-3. Pay one-time $5 developer fee
-4. Upload the zip and submit for review
+This is a prototype, not a verified Gmail security product. Review extension permissions, API access controls, CORS configuration, and data handling before deployment. Do not send confidential email content to an untrusted or publicly exposed API. Pickle model files should only be loaded from trusted sources.
